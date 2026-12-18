@@ -1,0 +1,21 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zone_card %}
+{% block title %}Welcome{% endblock %}
+{% block content %}
+<h1>Smart Campus Parking &amp; Permit Management</h1>
+<p class="sub">Digital permits, live free spaces, visitor passes and online fines.</p>
+<div class="hero">
+  <div class="card">
+    <h2>University members</h2>
+    <p class="muted">Students, staff and VIP permit holders: manage vehicles, apply for or renew a permit, pay or dispute fines.</p>
+    <a class="btn" href="{{ url_for('auth.login') }}">Log in with campus account</a>
+  </div>
+  <div class="card">
+    <h2>Visiting the campus?</h2>
+    <p class="muted">Get a free QR visitor pass for one entry and one exit. No account needed.</p>
+    <a class="btn" href="{{ url_for('visitor.request_pass') }}">Request a visitor pass</a>
+  </div>
+</div>
+<h2>Free spaces now</h2>
+<div class="zones">{% for z in zones %}{{ zone_card(z) }}{% endfor %}</div>
+{% endblock %}

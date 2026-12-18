@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% block title %}Apply for a permit{% endblock %}
+{% block content %}
+<div class="card" style="max-width:640px">
+  <h1>Apply for a permit</h1>
+  <p class="sub">Your permit type comes from your role: <strong>{{ permit_type }}</strong>. It covers all your registered vehicles.</p>
+  <form method="post" enctype="multipart/form-data">
+    <label>Vehicles covered</label>
+    <p style="margin:0">{% for v in member.get_vehicles() %}<code>{{ v.plate }}</code> {{ v.make }} {{ v.model }}{% if not loop.last %}, {% endif %}{% else %}<span class="muted">No vehicles yet. <a href="{{ url_for('member.dashboard') }}">Add one first</a>.</span>{% endfor %}</p>
+    <label for="semester">Semester</label>
+    <select id="semester" name="semester">
+      {% for key, s in semesters.items() %}<option value="{{ key }}">{{ s.name }} ({{ s.start }} – {{ s.end }})</option>{% endfor %}
+    </select>
+    <label for="document">Vehicle registration document (PDF, JPG or PNG, max 5 MB)</label>
+    <input id="document" name="document" type="file" accept=".pdf,.jpg,.jpeg,.png" required>
+    <button>Submit application</button>
+    <a class="btn ghost" href="{{ url_for('member.dashboard') }}">Cancel</a>
+  </form>
+</div>
+{% endblock %}

@@ -1,0 +1,112 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, vtype %}
+{% block title %}My parking{% endblock %}
+{% block content %}
+<h1>Hello, {{ member.name }}</h1>
+<p class="sub">{{ member.get_role().title() }} · University ID {{ member.university_id }}</p>
+
+<div class="grid two">
+  <div class="card stack">
+    <h2>My permit</h2>
+    {% if permit %}
+      <div class="permit">
+        <div class="row" style="align-items:center"><div class="id">{{ permit.id }}</div><div style="text-align:right">{{ badge(permit.status) }}</div></div>
+        <div class="muted">{{ permit.type.value }} permit · {{ permit.start_date }} to {{ permit.end_date }}</div>
+        <div style="margin-top:8px">Covers: {% for p in permit.plates %}<code>{{ p }}</code>{% if not loop.last %}, {% endif %}{% endfor %}
+          <span class="muted">(one vehicle on campus at a time)</span></div>
+        <div class="muted" style="margin-top:4px">Allowed zones: {{ zones|map(attribute='zone_id')|join(', ') or '-' }}</div>
+        {% if permit.status.value == 'SUSPENDED' %}<p class="flash error" style="margin:10px 0 0">Suspended because a fine is overdue. <a href="{{ url_for('payment.pay') }}">Pay it</a> to restore the permit.</p>{% endif %}
+        {% if permit.status.value == 'REVOKED' %}<p class="muted">Reason: {{ permit.revoke_reason }}</p>{% endif %}
+      </div>
+      {% if inside %}<p class="muted">{{ inside.plate }} is on campus since {{ inside.entry_time.strftime('%d %b %H:%M') }} (zone {{ inside.zone_id }}).</p>{% endif %}
+      {% set days_left = (permit.end_date - today).days %}
+      {% if permit.status.value == 'EXPIRED' or (permit.status.value == 'ACTIVE' and days_left <= renewal_days) %}
+        <form method="post" action="{{ url_for('member.renew') }}"><button>Request renewal</button></form>
+      {% endif %}
+      {% if permit.status.value in ('EXPIRED', 'REVOKED') %}<a class="btn ghost" href="{{ url_for('member.apply') }}">Apply for a new permit</a>{% endif %}
+    {% else %}
+      <p class="muted">You have no permit yet.</p>
+      <a class="btn" href="{{ url_for('member.apply') }}">Apply for a permit</a>
+    {% endif %}
+
+    {% if applications %}
+    <h3>Applications</h3>
+    <div class="table-wrap"><table>
+      <tr><th>Reference</th><th>Semester</th><th>Status</th></tr>
+      {% for a in applications[:4] %}
+      <tr><td class="mono">{{ a.id }}{% if a.renewal_of %} <span class="muted">renewal</span>{% endif %}</td>
+          <td>{{ a.semester_start }} – {{ a.semester_end }}</td>
+          <td>{{ badge(a.status) }}{% if a.rejection_reason %}<div class="muted">{{ a.rejection_reason }}</div>{% endif %}</td></tr>
+      {% endfor %}
+    </table></div>
+    {% endif %}
+  </div>
+
+  <div class="card">
+    <h2>My vehicles <span class="muted">({{ member.get_vehicles()|length }}/2)</span></h2>
+    <div class="table-wrap"><table>
+      <tr><th>Plate</th><th>Vehicle</th><th></th></tr>
+      {% for v in member.get_vehicles() %}
+      <tr><td class="mono">{{ v.plate }}</td><td>{{ v.make }} {{ v.model }} · {{ v.color }}</td>
+        <td style="text-align:right">
+          <details><summary>Edit</summary>
+            <form method="post" action="{{ url_for('member.edit_vehicle', plate=v.plate) }}">
+              <div class="row"><input name="make" value="{{ v.make }}" aria-label="Make"><input name="model" value="{{ v.model }}" aria-label="Model"><input name="color" value="{{ v.color }}" aria-label="Color"></div>
+              <button class="small">Save</button>
+            </form>
+            <form method="post" action="{{ url_for('member.remove_vehicle', plate=v.plate) }}"><button class="small danger" style="margin-top:6px">Remove</button></form>
+          </details>
+        </td></tr>
+      {% else %}<tr><td colspan="3" class="muted">No vehicles yet.</td></tr>{% endfor %}
+    </table></div>
+    {% if member.get_vehicles()|length < 2 %}
+    <h3>Add a vehicle</h3>
+    <form method="post" action="{{ url_for('member.add_vehicle') }}">
+      <div class="row">
+        <div><label for="plate">Plate</label><input id="plate" name="plate" placeholder="ABC-123" required></div>
+        <div><label for="make">Make</label><input id="make" name="make" required></div>
+      </div>
+      <div class="row">
+        <div><label for="model">Model</label><input id="model" name="model" required></div>
+        <div><label for="color">Colour</label><input id="color" name="color" required></div>
+      </div>
+      <button>Add vehicle</button>
+    </form>
+    {% endif %}
+  </div>
+</div>
+
+<div class="grid two" style="margin-top:18px">
+  <div class="card">
+    <h2>My fines</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Violation</th><th>Amount</th><th>Status</th><th></th></tr>
+      {% for v in fines %}
+      <tr>
+        <td>{{ vtype(v.type) }} · <code>{{ v.plate }}</code><div class="muted">{{ v.time.strftime('%d %b %Y %H:%M') }} · zone {{ v.zone_id }}</div></td>
+        <td>{{ '%.0f'|format(v.fine.amount) }} EGP<div class="muted">due {{ v.fine.due_date }}</div></td>
+        <td>{{ badge(v.fine.status) }}</td>
+        <td style="text-align:right">
+          {% if v.fine.status.value == 'UNPAID' %}
+            <a class="btn small" href="{{ url_for('payment.pay', v=v.id) }}">Pay</a>
+            {% if (today - v.fine.issued_at.date()).days <= 7 %}
+            <details><summary>Dispute</summary>
+              <form method="post" action="{{ url_for('payment.dispute', violation_id=v.id) }}">
+                <textarea name="reason" rows="2" placeholder="Why is this fine wrong?" required></textarea>
+                <button class="small">Submit dispute</button>
+              </form>
+            </details>
+            {% endif %}
+          {% elif v.fine.status.value == 'ON_HOLD' %}<span class="muted">Under dispute</span>{% endif %}
+        </td>
+      </tr>
+      {% else %}<tr><td colspan="4" class="muted">No fines. Keep it up.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Notifications</h2>
+    {% for n in messages %}<p style="margin:0 0 10px"><span class="muted">{{ n.sent_at.strftime('%d %b %H:%M') }}</span><br>{{ n.message }}</p>
+    {% else %}<p class="muted">No messages.</p>{% endfor %}
+  </div>
+</div>
+{% endblock %}

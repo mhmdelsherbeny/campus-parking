@@ -1,0 +1,43 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, vtype, zone_card %}
+{% block title %}Admin dashboard{% endblock %}
+{% block content %}
+<h1>Administrator dashboard</h1>
+<p class="sub">Permits, disputes and today's occupancy.</p>
+<div class="kpis">
+  <div class="kpi"><div class="label">Pending applications</div><div class="big">{{ pending|length }}</div></div>
+  <div class="kpi"><div class="label">Open disputes</div><div class="big">{{ disputes|length }}</div></div>
+  <div class="kpi"><div class="label">Vehicles inside</div><div class="big">{{ zones|sum(attribute='occupied') }}</div></div>
+  <div class="kpi"><div class="label">Free spaces</div><div class="big">{{ zones|sum(attribute='capacity') - zones|sum(attribute='occupied') }}</div></div>
+</div>
+
+<div class="grid two" style="margin-top:18px">
+  <div class="card">
+    <h2>Pending permit applications <span class="muted">(oldest first)</span></h2>
+    <div class="table-wrap"><table>
+      <tr><th>Reference</th><th>Applicant</th><th>Submitted</th><th></th></tr>
+      {% for a in pending %}{% set m = users.get(a.member_id) %}
+      <tr><td class="mono">{{ a.id }}{% if a.renewal_of %} <span class="badge">renewal</span>{% endif %}{% if a.verification_needed %} <span class="badge warn">verify status</span>{% endif %}</td>
+          <td>{{ m.name }}<div class="muted">{{ a.permit_type.value }} · {{ m.university_id }}</div></td>
+          <td>{{ a.submitted_at.strftime('%d %b %H:%M') }}</td>
+          <td><a class="btn small" href="{{ url_for('admin.application', app_id=a.id) }}">Review</a></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">Nothing to review.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Latest violations</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Violation</th><th>Fine</th></tr>
+      {% for v in violations %}<tr><td>{{ vtype(v.type) }} · <code>{{ v.plate }}</code> · {{ v.zone_id }}<div class="muted">{{ v.time.strftime('%d %b %H:%M') }}{% if not v.officer_id %} · detected by system{% endif %}{% if v.unregistered %} · <strong>unregistered vehicle</strong>{% endif %}</div></td>
+        <td>{{ '%.0f'|format(v.fine.amount) }} EGP {{ badge(v.fine.status) }}</td></tr>
+      {% else %}<tr><td colspan="2" class="muted">None.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+<h2 style="margin-top:22px">Occupancy</h2>
+<div class="zones">{% for z in zones %}{{ zone_card(z) }}{% endfor %}</div>
+<div class="card" style="margin-top:18px">
+  <h2>Messages for administrators</h2>
+  {% for n in messages %}<div class="muted">{{ n.sent_at.strftime('%d %b %H:%M') }} · {{ n.message }}</div>{% else %}<p class="muted">None.</p>{% endfor %}
+</div>
+{% endblock %}

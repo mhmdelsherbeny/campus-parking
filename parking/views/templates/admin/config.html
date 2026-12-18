@@ -1,0 +1,48 @@
+{% extends "base.html" %}
+{% from "_macros.html" import vtype %}
+{% block title %}Zones and tariffs{% endblock %}
+{% block content %}
+<h1>Zones and tariffs</h1>
+<div class="grid two">
+  <div class="card">
+    <h2>Zones</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Zone</th><th>Capacity</th><th>Allowed</th><th></th></tr>
+      {% for z in zones %}
+      <tr><td><strong>{{ z.zone_id }}</strong> {{ z.name }}</td><td>{{ z.capacity }} <span class="muted">({{ z.occupied }} in)</span></td>
+        <td>{{ (z.allowed_types|map(attribute='value')|list + (['VISITOR'] if z.visitor_zone else []))|join(', ') }}</td>
+        <td><a class="btn small ghost" href="{{ url_for('admin.config', edit=z.zone_id) }}">Edit</a></td></tr>
+      {% endfor %}
+    </table></div>
+    {% set ez = (zones|selectattr('zone_id', 'equalto', edit)|list|first) if edit else None %}
+    <h3>{{ 'Edit zone ' ~ ez.zone_id if ez else 'Add a zone' }}</h3>
+    <form method="post" action="{{ url_for('admin.save_zone') }}">
+      <div class="row">
+        <div><label for="zone_id">Zone ID</label><input id="zone_id" name="zone_id" value="{{ ez.zone_id if ez else '' }}" {% if ez %}readonly{% endif %} placeholder="Z-D" required></div>
+        <div><label for="capacity">Capacity</label><input id="capacity" name="capacity" type="number" min="1" value="{{ ez.capacity if ez else '' }}" required></div>
+      </div>
+      <label for="name">Name</label><input id="name" name="name" value="{{ ez.name if ez else '' }}">
+      <label>Allowed permit types</label>
+      <div class="row">{% for t in types %}<label style="font-weight:400"><input type="checkbox" name="types" value="{{ t.value }}" {% if ez and t in ez.allowed_types %}checked{% endif %}> {{ t.value }}</label>{% endfor %}
+        <label style="font-weight:400"><input type="checkbox" name="visitor_zone" {% if ez and ez.visitor_zone %}checked{% endif %}> Visitor zone</label></div>
+      <button>Save zone</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Fine tariffs (BR-08)</h2>
+    <table>
+      <tr><th>Violation</th><th>Amount</th><th>Since</th></tr>
+      {% for t in vtypes %}{% set tr = tariffs.get(t) %}<tr><td>{{ vtype(t) }}</td><td>{{ '%.0f'|format(tr.get_amount()) if tr else '-' }} EGP</td><td class="muted">{{ tr.effective_from.strftime('%d %b %Y %H:%M') if tr else '' }}</td></tr>{% endfor %}
+    </table>
+    <h3>Change a tariff</h3>
+    <p class="muted">A new amount applies to fines issued from now on. Existing fines keep their amount.</p>
+    <form method="post" action="{{ url_for('admin.save_tariff') }}">
+      <div class="row">
+        <div><label for="type">Violation</label><select id="type" name="type">{% for t in vtypes %}<option value="{{ t.value }}">{{ vtype(t) }}</option>{% endfor %}</select></div>
+        <div><label for="amount">Amount (EGP)</label><input id="amount" name="amount" type="number" min="1" step="1" required></div>
+      </div>
+      <button>Save tariff</button>
+    </form>
+  </div>
+</div>
+{% endblock %}

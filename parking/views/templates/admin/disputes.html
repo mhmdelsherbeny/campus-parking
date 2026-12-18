@@ -1,0 +1,20 @@
+{% extends "base.html" %}
+{% from "_macros.html" import vtype %}
+{% block title %}Disputes{% endblock %}
+{% block content %}
+<h1>Fine disputes</h1>
+<p class="sub">Disputed fines are on hold and cannot be paid until you decide (BR-09).</p>
+<div class="card">
+  <div class="table-wrap"><table>
+    <tr><th>Fine</th><th>Driver</th><th>Reason</th><th>Decision</th></tr>
+    {% for v in disputes %}{% set m = users.get(v.owner_user_id) if v.owner_user_id else None %}
+    <tr><td><span class="mono">{{ v.fine.fine_id }}</span> · {{ '%.0f'|format(v.fine.amount) }} EGP<div class="muted">{{ vtype(v.type) }} · {{ v.plate }} · zone {{ v.zone_id }} · {{ v.time.strftime('%d %b %H:%M') }}</div>{% if v.notes %}<div class="muted">Officer note: {{ v.notes }}</div>{% endif %}</td>
+      <td>{{ m.name if m else v.owner_contact }}</td>
+      <td>{{ v.fine.dispute.reason }}<div class="muted">submitted {{ v.fine.dispute.submitted_at.strftime('%d %b %H:%M') }}</div></td>
+      <td><form method="post" action="{{ url_for('admin.resolve', violation_id=v.id) }}">
+        <button class="small" name="decision" value="cancel">Cancel fine</button>
+        <button class="small ghost" name="decision" value="uphold">Uphold fine</button></form></td></tr>
+    {% else %}<tr><td colspan="4" class="muted">No open disputes.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

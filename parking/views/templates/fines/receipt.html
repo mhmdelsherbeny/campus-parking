@@ -1,0 +1,16 @@
+{% extends "base.html" %}
+{% block title %}Receipt{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px">
+  <h1>Payment receipt</h1>
+  <table>
+    <tr><th>Receipt</th><td class="mono">{{ payment.id }}</td></tr>
+    <tr><th>Transaction</th><td class="mono">{{ payment.transaction_id }}</td></tr>
+    <tr><th>Amount</th><td>{{ '%.2f'|format(payment.amount) }} EGP</td></tr>
+    <tr><th>Fines</th><td class="mono">{{ payment.fine_ids|join(', ') }}</td></tr>
+    <tr><th>Paid at</th><td>{{ payment.paid_at.strftime('%d %b %Y %H:%M') }}</td></tr>
+  </table>
+  <p class="muted">A copy was sent to you.</p>
+  <a class="btn ghost" href="{{ url_for('auth.home') }}">Done</a>
+</div>
+{% endblock %}

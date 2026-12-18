@@ -1,0 +1,17 @@
+{% extends "base.html" %}
+{% block title %}Visitor pass{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px">
+  <h1>Request a visitor pass</h1>
+  <p class="sub">No account needed. The pass allows one entry and one exit within 24 hours, in visitor zones only.</p>
+  <form method="post">
+    <label for="name">Full name</label><input id="name" name="name" value="{{ form.get('name', '') }}" required>
+    <label for="contact">Phone or email (we send the QR code here)</label><input id="contact" name="contact" value="{{ form.get('contact', '') }}" required>
+    <div class="row">
+      <div><label for="plate">Plate number</label><input id="plate" name="plate" value="{{ form.get('plate', '') }}" placeholder="VIS-100" required></div>
+      <div><label for="visit_date">Visit date</label><input id="visit_date" name="visit_date" type="date" min="{{ today }}" value="{{ form.get('visit_date', today) }}" required></div>
+    </div>
+    <button>Get my pass</button>
+  </form>
+</div>
+{% endblock %}

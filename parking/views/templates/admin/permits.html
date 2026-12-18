@@ -1,0 +1,28 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Permits{% endblock %}
+{% block content %}
+<h1>Permits and visitor passes</h1>
+<div class="card">
+  <h2>Digital permits</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Permit</th><th>Holder</th><th>Type</th><th>Valid</th><th>Plates</th><th>Status</th><th></th></tr>
+    {% for p in permits %}{% set m = users.get(p.member_id) %}
+    <tr><td class="mono">{{ p.id }}</td><td>{{ m.name }}</td><td>{{ p.type.value }}</td><td>{{ p.start_date }} – {{ p.end_date }}</td>
+      <td class="mono">{{ p.plates|join(', ') }}</td><td>{{ badge(p.status) }}{% if p.revoke_reason %}<div class="muted">{{ p.revoke_reason }}</div>{% endif %}</td>
+      <td>{% if p.status.value in ('ACTIVE', 'SUSPENDED') %}
+        <details><summary>Revoke</summary>
+          <form method="post" action="{{ url_for('admin.revoke', permit_id=p.id) }}"><input name="reason" placeholder="Reason" required><button class="small danger" style="margin-top:6px">Revoke</button></form>
+        </details>{% endif %}</td></tr>
+    {% else %}<tr><td colspan="7" class="muted">No permits.</td></tr>{% endfor %}
+  </table></div>
+</div>
+<div class="card" style="margin-top:18px">
+  <h2>Visitor passes</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Pass</th><th>Visitor</th><th>Plate</th><th>Visit date</th><th>Status</th></tr>
+    {% for v in passes %}<tr><td class="mono">{{ v.id }}</td><td>{{ v.visitor_name }}<div class="muted">{{ v.contact }}</div></td><td class="mono">{{ v.plate }}</td><td>{{ v.visit_date }}</td><td>{{ badge(v.status) }}</td></tr>
+    {% else %}<tr><td colspan="5" class="muted">No visitor passes.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

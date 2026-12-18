@@ -1,0 +1,29 @@
+{% extends "base.html" %}
+{% block title %}Reports{% endblock %}
+{% block content %}
+<h1>Reports</h1>
+<form method="get" class="card" style="margin-bottom:18px">
+  <div class="row" style="align-items:end">
+    <div><label for="start">From</label><input id="start" type="date" name="start" value="{{ start }}"></div>
+    <div><label for="end">To</label><input id="end" type="date" name="end" value="{{ end }}"></div>
+    <div style="flex:0 0 auto"><button>Show report</button></div>
+  </div>
+</form>
+{% if report %}
+<div class="kpis">
+  <div class="kpi"><div class="label">Violations</div><div class="big">{{ report.violations }}</div>
+    <div class="muted">{% for k, v in report.violations_by_type.items() %}{{ k.replace('_', ' ').lower() }}: {{ v }}{% if not loop.last %} · {% endif %}{% endfor %}</div></div>
+  <div class="kpi"><div class="label">Permits issued</div><div class="big">{{ report.permits_issued }}</div></div>
+  <div class="kpi"><div class="label">Fines paid</div><div class="big">{{ report.fines_paid }}</div></div>
+  <div class="kpi"><div class="label">Revenue</div><div class="big">{{ '%.0f'|format(report.revenue) }} <span style="font-size:14px">EGP</span></div></div>
+</div>
+<div class="card" style="margin-top:18px">
+  <h2>Daily peak occupancy per zone</h2>
+  <p class="muted">Highest number of vehicles inside each zone at the same time, from gate entry and exit records.</p>
+  <div class="table-wrap"><table>
+    <tr><th>Day</th>{% for z in report.zone_ids %}<th>{{ z }}</th>{% endfor %}</tr>
+    {% for day, peaks in report.daily_peak_occupancy %}<tr><td>{{ day.strftime('%a %d %b') }}</td>{% for z in report.zone_ids %}<td>{{ peaks[z] }}</td>{% endfor %}</tr>{% endfor %}
+  </table></div>
+</div>
+{% endif %}
+{% endblock %}

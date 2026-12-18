@@ -1,0 +1,30 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, vtype %}
+{% block title %}Pay fines{% endblock %}
+{% block content %}
+<div class="card" style="max-width:720px">
+  <h1>Pay fines</h1>
+  <p class="sub">Payments go through the simulated payment gateway. Test card <code>4111 1111 1111 1111</code> is approved; a card ending in <code>0002</code> is declined.</p>
+  <form method="post">
+    <div class="table-wrap"><table>
+      <tr><th></th><th>Violation</th><th>Amount</th><th>Due</th><th>Status</th></tr>
+      {% for v in fines %}
+      {% set payable = v.fine.status.value == 'UNPAID' %}
+      <tr>
+        <td>{% if payable %}<input type="checkbox" name="violation_ids" value="{{ v.id }}" aria-label="Select fine {{ v.fine.fine_id }}" {% if v.id in selected or public %}checked{% endif %}>{% endif %}</td>
+        <td>{{ vtype(v.type) }} · <code>{{ v.plate }}</code><div class="muted">{{ v.time.strftime('%d %b %Y %H:%M') }}</div></td>
+        <td>{{ '%.0f'|format(v.fine.amount) }} EGP</td>
+        <td>{{ v.fine.due_date }}</td>
+        <td>{% if v.fine.status.value == 'ON_HOLD' %}<span class="badge warn">Under dispute</span>{% else %}{{ badge(v.fine.status) }}{% endif %}</td>
+      </tr>
+      {% else %}<tr><td colspan="5" class="muted">No fines.</td></tr>{% endfor %}
+    </table></div>
+    <div class="row" style="margin-top:8px">
+      <div><label for="card">Card number</label><input id="card" name="card_number" inputmode="numeric" placeholder="4111 1111 1111 1111" required></div>
+      <div><label for="exp">Expiry</label><input id="exp" placeholder="12/29"></div>
+      <div><label for="cvc">CVC</label><input id="cvc" placeholder="123"></div>
+    </div>
+    <button>Pay selected fines</button>
+  </form>
+</div>
+{% endblock %}

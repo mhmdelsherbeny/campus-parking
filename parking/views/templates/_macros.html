@@ -1,0 +1,21 @@
+{% macro badge(value) -%}
+  {%- set v = value.value if value.value is defined else value -%}
+  {%- set cls = {'ACTIVE': 'ok', 'APPROVED': 'ok', 'PAID': 'ok', 'VALID': 'ok', 'OPEN': 'ok', 'USED': 'grey',
+                 'PENDING': 'warn', 'ON_HOLD': 'warn', 'INSIDE': 'warn', 'SUSPENDED': 'bad', 'UNPAID': 'bad',
+                 'REJECTED': 'bad', 'REVOKED': 'bad', 'DENY': 'bad', 'EXPIRED': 'grey', 'CANCELLED': 'grey'}.get(v, '') -%}
+  <span class="badge {{ cls }}">{{ v.replace('_', ' ') }}</span>
+{%- endmacro %}
+
+{% macro zone_card(z) -%}
+  {%- set pct = (100 * z.occupied / z.capacity)|round|int if z.capacity else 0 -%}
+  <div class="zone {{ 'full' if not z.has_space() else ('busy' if pct >= 80 else '') }}">
+    <strong>{{ z.zone_id }}</strong> <span class="muted">{{ z.name }}</span>
+    <div class="bar"><span style="width: {{ [pct, 100]|min }}%"></span></div>
+    {% if z.has_space() %}<span class="big" style="font-size:20px">{{ z.get_free_spaces() }}</span> free
+    {% else %}<span class="badge bad">Full</span>{% endif %}
+    <span class="muted"> · {{ z.occupied }}/{{ z.capacity }}</span>
+    <div class="muted">{{ (z.allowed_types|map(attribute='value')|list + (['VISITOR'] if z.visitor_zone else []))|join(', ') }}</div>
+  </div>
+{%- endmacro %}
+
+{% macro vtype(v) %}{{ v.value.replace('_', ' ').title() }}{% endmacro %}

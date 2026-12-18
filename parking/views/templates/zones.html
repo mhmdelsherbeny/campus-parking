@@ -1,0 +1,25 @@
+{% extends "base.html" %}
+{% from "_macros.html" import zone_card %}
+{% block title %}Free spaces{% endblock %}
+{% block content %}
+<h1>Free spaces per zone</h1>
+<p class="sub">Updates automatically every 2 seconds from gate and zone counter events (FR-07). <span id="updated" class="muted"></span></p>
+<div class="zones" id="zones">{% for z in zones %}{{ zone_card(z) }}{% endfor %}</div>
+<script>
+async function refresh() {
+  try {
+    const zones = await (await fetch("{{ url_for('access.zones_json') }}")).json();
+    document.getElementById("zones").innerHTML = zones.map(z => {
+      const pct = Math.min(100, Math.round(100 * z.occupied / z.capacity));
+      const cls = z.full ? "full" : (pct >= 80 ? "busy" : "");
+      const free = z.full ? '<span class="badge bad">Full</span>' : `<span class="big" style="font-size:20px">${z.free}</span> free`;
+      return `<div class="zone ${cls}"><strong>${z.zone_id}</strong> <span class="muted">${z.name}</span>
+        <div class="bar"><span style="width:${pct}%"></span></div>${free}
+        <span class="muted"> · ${z.occupied}/${z.capacity}</span><div class="muted">${z.allowed.join(", ")}</div></div>`;
+    }).join("");
+    document.getElementById("updated").textContent = "Last update " + new Date().toLocaleTimeString();
+  } catch (e) {}
+}
+setInterval(refresh, 2000);
+</script>
+{% endblock %}

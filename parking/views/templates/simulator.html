@@ -1,0 +1,69 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, zone_card %}
+{% block title %}Device simulator{% endblock %}
+{% block content %}
+<h1>Device simulator</h1>
+<p class="sub">Stands in for the out-of-scope hardware and timers: the gate controller with its ANPR / RFID / QR reader, the zone counters, the Scheduler and the system clock. It calls the same services as the REST API (<code>POST /api/gate/access</code>).</p>
+
+<div class="grid">
+  <div class="card">
+    <h2>Main gate</h2>
+    <form method="post" action="{{ url_for('simulator.gate') }}">
+      <div class="row">
+        <div><label for="gate_id">Gate</label><select id="gate_id" name="gate_id">{% for g in gates %}<option>{{ g.gate_id }}</option>{% endfor %}</select></div>
+        <div><label for="identifier_type">Reader</label><select id="identifier_type" name="identifier_type"><option value="PLATE">ANPR plate</option><option value="RFID">RFID tag</option><option value="QR">QR code</option></select></div>
+      </div>
+      <label for="identifier">Plate / tag / QR value</label><input id="identifier" name="identifier" placeholder="ABC-123">
+      <div class="row"><button name="direction" value="ENTRY">Car arrives (entry)</button><button class="ghost" name="direction" value="EXIT">Car leaves (exit)</button></div>
+    </form>
+    {% if last %}<div class="decision {{ last.result }}" style="margin-top:14px">{{ last.result }} <span style="font-size:14px;font-weight:500">· {{ last.plate }} · {{ last.reason }}</span></div>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Zone counter</h2>
+    <form method="post" action="{{ url_for('simulator.counter') }}">
+      <label for="zone">Zone</label><select id="zone" name="zone_id">{% for z in zones %}<option>{{ z.zone_id }}</option>{% endfor %}</select>
+      <div class="row"><button name="direction" value="ENTRY">+1 vehicle in</button><button class="ghost" name="direction" value="EXIT">−1 vehicle out</button></div>
+    </form>
+    <h2 style="margin-top:18px">Scheduler</h2>
+    <p class="muted">Runs by itself (daily job at the first request of each day, overstay check every 5 minutes).</p>
+    <form method="post" action="{{ url_for('simulator.scheduler') }}"><button class="ghost">Run now</button></form>
+    {% if last_job %}<p class="muted">Last daily job: {{ last_job.summary() }}</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>System clock</h2>
+    <p>Now: <strong>{{ now.strftime('%a %d %b %Y %H:%M') }}</strong></p>
+    <form method="post" action="{{ url_for('simulator.clock') }}">
+      <label for="when">Set date and time</label><input id="when" name="when" type="datetime-local" value="{{ now.strftime('%Y-%m-%dT%H:%M') }}">
+      <div class="row"><button name="action" value="set">Set clock</button><button class="ghost" name="action" value="reset">Back to real time</button></div>
+    </form>
+    <h2 style="margin-top:18px">External systems</h2>
+    <form method="post" action="{{ url_for('simulator.gateway') }}">
+      <label style="font-weight:400"><input type="checkbox" name="decline_all" {% if gateway.decline_all %}checked{% endif %}> Payment gateway declines every payment</label>
+      <label style="font-weight:400"><input type="checkbox" name="db_down" {% if not university_db.reachable %}checked{% endif %}> University Database unreachable</label>
+      <button class="ghost small" style="margin-top:8px">Save</button>
+    </form>
+  </div>
+</div>
+
+<h2 style="margin-top:22px">Zones</h2>
+<div class="zones">{% for z in zones %}{{ zone_card(z) }}{% endfor %}</div>
+
+<div class="grid two" style="margin-top:18px">
+  <div class="card">
+    <h2>Gate decision log</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Time</th><th>Plate</th><th>Dir.</th><th>Decision</th></tr>
+      {% for d in decisions %}<tr><td>{{ d.decided_at.strftime('%d %b %H:%M') }}</td><td class="mono">{{ d.plate }}</td><td>{{ d.direction.value }}</td><td>{{ badge(d.result) }} <span class="muted">{{ d.reason }}{% if d.alert_raised %} · alert{% endif %}</span></td></tr>
+      {% else %}<tr><td colspan="4" class="muted">No decisions yet.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>Email / SMS outbox</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Sent</th><th>To</th><th>Message</th></tr>
+      {% for n in outbox %}<tr><td>{{ n.sent_at.strftime('%d %b %H:%M') }}</td><td>{{ n.recipient }}<div class="muted">{{ n.channel }}</div></td><td>{{ n.message }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">Nothing sent yet.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}

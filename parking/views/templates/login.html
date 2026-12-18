@@ -1,0 +1,27 @@
+{% extends "base.html" %}
+{% block title %}Log in{% endblock %}
+{% block content %}
+<div class="grid two">
+  <div class="card">
+    <h1>Log in</h1>
+    <p class="sub">University members sign in with their campus account (Campus SSO, simulated). Security Staff and administrators use their local account.</p>
+    <form method="post">
+      <label for="email">Email</label>
+      <input id="email" name="email" type="email" value="{{ email }}" required autofocus>
+      <label for="password">Password</label>
+      <input id="password" name="password" type="password" required>
+      <button type="submit">Log in</button>
+    </form>
+    <p class="muted" style="margin-top:16px">Visitor? <a href="{{ url_for('visitor.request_pass') }}">Get a visitor pass without an account</a>.</p>
+  </div>
+  <div class="card">
+    <h2>Demo accounts (seeded test data, Section 10.1)</h2>
+    <div class="table-wrap"><table>
+      <tr><th>Role</th><th>Email</th><th>Password</th></tr>
+      {% for role, mail, pw, note in accounts %}
+      <tr><td>{{ role }}{% if note %}<div class="muted">{{ note }}</div>{% endif %}</td><td class="mono">{{ mail }}</td><td class="mono">{{ pw }}</td></tr>
+      {% endfor %}
+    </table></div>
+  </div>
+</div>
+{% endblock %}

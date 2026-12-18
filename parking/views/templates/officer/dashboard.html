@@ -1,0 +1,68 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge, vtype %}
+{% block title %}Security desk{% endblock %}
+{% block content %}
+<h1>Security desk</h1>
+<p class="sub">{{ officer.name }} · badge {{ officer.badge_number }}</p>
+
+<div class="grid">
+  <div class="card">
+    <h2>Record a violation</h2>
+    <form method="post" action="{{ url_for('enforcement.record_violation') }}">
+      <div class="row">
+        <div><label for="plate">Plate</label><input id="plate" name="plate" value="{{ form.get('plate', '') }}" required></div>
+        <div><label for="zone_id">Zone</label>
+          <select id="zone_id" name="zone_id">{% for z in zones %}<option value="{{ z.zone_id }}" {% if form.get('zone_id') == z.zone_id %}selected{% endif %}>{{ z.zone_id }} · {{ z.name }}</option>{% endfor %}</select></div>
+      </div>
+      <label for="type">Violation type</label>
+      <select id="type" name="type">{% for t in types %}<option value="{{ t.value }}">{{ vtype(t) }}</option>{% endfor %}</select>
+      <label for="notes">Note (optional)</label><input id="notes" name="notes" value="{{ form.get('notes', '') }}">
+      <p class="muted">Time is filled in automatically: {{ now.strftime('%d %b %H:%M') }}. Overstays are detected by the system.</p>
+      <button>Save violation and issue fine</button>
+    </form>
+  </div>
+  <div class="card">
+    <h2>Override a barrier</h2>
+    <p class="muted">For emergency vehicles or a misread plate. Every override is logged with officer, time, gate and reason (BR-11).</p>
+    <form method="post" action="{{ url_for('enforcement.override') }}">
+      <label for="gate_id">Gate</label>
+      <select id="gate_id" name="gate_id">{% for g in gates %}<option value="{{ g.gate_id }}">{{ g.gate_id }} · {{ g.location }}</option>{% endfor %}</select>
+      <label for="reason">Reason</label><input id="reason" name="reason" placeholder="e.g. ambulance">
+      <button class="danger">Open barrier</button>
+    </form>
+    {% if overrides %}<h3>Recent overrides</h3>{% for o in overrides %}<div class="muted">{{ o.get_summary() }}</div>{% endfor %}{% endif %}
+  </div>
+  <div class="card">
+    <h2>Gate alerts</h2>
+    {% for a in alerts %}<p style="margin:0 0 8px"><span class="badge bad">Alert</span> <span class="muted">{{ a.sent_at.strftime('%d %b %H:%M') }}</span><br>{{ a.message }}</p>
+    {% else %}<p class="muted">No alerts.</p>{% endfor %}
+  </div>
+</div>
+
+<div class="grid two" style="margin-top:18px">
+  <div class="card">
+    <h2>Vehicles on campus <span class="muted">({{ sessions|length }})</span></h2>
+    <div class="table-wrap"><table>
+      <tr><th>Plate</th><th>Zone</th><th>Entered</th><th>Stay</th></tr>
+      {% for s in sessions %}<tr><td class="mono">{{ s.plate }}</td><td>{{ s.zone_id }}</td><td>{{ s.entry_time.strftime('%d %b %H:%M') }}</td><td>{{ (s.get_duration_minutes(now) // 60) }} h {{ s.get_duration_minutes(now) % 60 }} m</td></tr>
+      {% else %}<tr><td colspan="4" class="muted">None.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+  <div class="card">
+    <h2>My recent violations</h2>
+    <div class="table-wrap"><table>
+      <tr><th>ID</th><th>Violation</th><th>Fine</th></tr>
+      {% for v in violations %}<tr><td class="mono">{{ v.id }}</td><td>{{ vtype(v.type) }} · <code>{{ v.plate }}</code> · {{ v.zone_id }}{% if v.unregistered %} <span class="badge grey">unregistered</span>{% endif %}</td><td>{{ '%.0f'|format(v.fine.amount) }} EGP {{ badge(v.fine.status) }}</td></tr>
+      {% else %}<tr><td colspan="3" class="muted">None yet.</td></tr>{% endfor %}
+    </table></div>
+  </div>
+</div>
+<div class="card" style="margin-top:18px">
+  <h2>Latest gate decisions</h2>
+  <div class="table-wrap"><table>
+    <tr><th>Time</th><th>Gate</th><th>Plate</th><th>Direction</th><th>Decision</th><th>Reason</th></tr>
+    {% for d in decisions %}<tr><td>{{ d.decided_at.strftime('%d %b %H:%M:%S') }}</td><td>{{ d.gate_id }}</td><td class="mono">{{ d.plate }}</td><td>{{ d.direction.value }}</td><td>{{ badge(d.result) }}</td><td>{{ d.reason }}</td></tr>
+    {% else %}<tr><td colspan="6" class="muted">No gate activity yet.</td></tr>{% endfor %}
+  </table></div>
+</div>
+{% endblock %}

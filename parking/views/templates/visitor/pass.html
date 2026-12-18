@@ -1,0 +1,14 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Visitor pass{% endblock %}
+{% block content %}
+<div class="card" style="max-width:560px; text-align:center">
+  {% if existing %}<div class="flash ok">This plate already has a pass for that day; here it is.</div>{% endif %}
+  <h1>Visitor pass</h1>
+  <p class="sub">{{ vp.visitor_name }} · <code>{{ vp.plate }}</code> · {{ badge(vp.status) }}</p>
+  <div class="qr"><img src="{{ qr_image }}" alt="QR code {{ vp.qr_code }}" width="220" height="220"></div>
+  <p class="mono">{{ vp.qr_code }}</p>
+  <p>Valid on <strong>{{ vp.visit_date }}</strong> until {{ vp.valid_until.strftime('%d %b %H:%M') }} · one entry and one exit · visitor zones only</p>
+  <p class="muted">Sent to {{ vp.contact }}. Show the QR code at the main gate or let the camera read your plate.</p>
+</div>
+{% endblock %}

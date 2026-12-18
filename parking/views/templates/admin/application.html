@@ -1,0 +1,33 @@
+{% extends "base.html" %}
+{% from "_macros.html" import badge %}
+{% block title %}Review {{ app.id }}{% endblock %}
+{% block content %}
+<div class="grid two">
+  <div class="card">
+    <h1>Application {{ app.id }}</h1>
+    <p class="sub">{{ badge(app.status) }} {% if app.renewal_of %}Renewal of <code>{{ app.renewal_of }}</code>{% else %}New permit{% endif %}</p>
+    <table>
+      <tr><th>Applicant</th><td>{{ member.name }} · {{ member.email }}</td></tr>
+      <tr><th>University ID</th><td>{{ member.university_id }} · status <strong>{{ university_status }}</strong>{% if app.verification_needed %} <span class="badge warn">check manually</span>{% endif %}</td></tr>
+      <tr><th>Permit type</th><td>{{ app.permit_type.value }}</td></tr>
+      <tr><th>Semester</th><td>{{ app.semester_start }} – {{ app.semester_end }}</td></tr>
+      <tr><th>Vehicles</th><td>{% for v in member.get_vehicles() %}<code>{{ v.plate }}</code> {{ v.make }} {{ v.model }} ({{ v.color }})<br>{% endfor %}</td></tr>
+      <tr><th>Document</th><td>{% if app.renewal_of %}<span class="muted">not needed for renewal</span>{% else %}<a href="{{ url_for('admin.document', app_id=app.id) }}" target="_blank">Open registration document</a>{% endif %}</td></tr>
+      <tr><th>Submitted</th><td>{{ app.submitted_at.strftime('%d %b %Y %H:%M') }}</td></tr>
+    </table>
+    {% if existing and existing.status.value in ('ACTIVE', 'SUSPENDED') and not app.renewal_of %}<p class="flash error">Applicant already holds permit {{ existing.id }} (BR-01).</p>{% endif %}
+  </div>
+  <div class="card">
+    <h2>Decision</h2>
+    {% if app.status.value == 'PENDING' %}
+    <form method="post" action="{{ url_for('admin.decide', app_id=app.id) }}">
+      <p class="muted">Check that the document matches the plate and the applicant.</p>
+      <button name="decision" value="approve">Approve and issue permit</button>
+      <label for="reason">Rejection reason (required to reject)</label>
+      <input id="reason" name="reason" placeholder="e.g. document unreadable">
+      <button class="danger" name="decision" value="reject">Reject</button>
+    </form>
+    {% else %}<p>Already {{ app.status.value.lower() }}.</p>{% endif %}
+  </div>
+</div>
+{% endblock %}
